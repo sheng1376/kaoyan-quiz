@@ -85,7 +85,7 @@
   }
 
   function examHistory() {
-    const list = App.state.exams.slice(0, 10);
+    const list = App.examList().slice(0, 10);
     if (!list.length) return '<div class="muted" style="font-size:12px">还没有模考记录。</div>';
     return list.map(function (e) {
       return '<div class="meta-row"><span>' + App.fmtDate(e.at) + " · " + App.fmtDuration(e.used) + "</span>" +
@@ -229,7 +229,7 @@
           '<button class="btn" data-action="sync-test">测试连接</button></div>' +
           '<div class="ai-note" id="syncStatus">' + App.esc(syncHint) + '</div>' +
           '<div class="ai-note">没有电脑：用上方“分享备份”发到另一台，再点“合并导入”；两边各做一次即可合并。安卓手机也可安装 Termux，运行 sync_server.py 当同步服务。</div>' +
-          '<div class="ai-note">两台设备连同一 WiFi。同步会合并错题、笔记、收藏、草稿和模考记录；AI Key、外观等本机设置不会同步。</div></div>';
+          '<div class="ai-note">两台设备连同一 WiFi。同步会合并 408 与政治两套题库的错题、笔记、收藏、草稿和模考记录；两套题库的统计各自独立。AI Key、外观等本机设置不会同步。</div></div>';
       })() +
 
       '<div class="card card-pad mt-16"><div class="card-head"><h3>AI 答疑（可选）</h3><small>OpenAI 兼容接口</small></div>' +

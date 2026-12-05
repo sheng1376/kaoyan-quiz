@@ -6,7 +6,7 @@
   App.ui = Object.assign({ examDuration: 45 }, App.ui || {});
 
   function setup() {
-    const last = App.state.exams.slice(0, 5);
+    const last = App.examList().slice(0, 5);
     const durations = [30, 45, 60, 90];
     const years = App.examYears();
     const yearCard = years.length
@@ -19,7 +19,7 @@
       : "";
     const yearTrend = (function () {
       const byYear = {};
-      App.state.exams.forEach(function (e) {
+      App.examList().forEach(function (e) {
         if (!e.year) return;
         if (!byYear[e.year] || e.score > byYear[e.year].score) byYear[e.year] = e;
       });

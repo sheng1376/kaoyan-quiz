@@ -85,6 +85,12 @@
       const data = JSON.parse(raw);
       const base = blankState();
       const settings = data.settings || {};
+      let daily = data.daily || {};
+      // 兼容旧版扁平 daily：迁移为按模式分组
+      if (Object.keys(daily).some(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); })) {
+        daily = { cs408: daily, politics: {} };
+      }
+      daily = { cs408: daily.cs408 || {}, politics: daily.politics || {} };
       return Object.assign(base, data, {
         settings: Object.assign(base.settings, settings, {
           ai: Object.assign({}, base.settings.ai, settings.ai || {}),
@@ -95,7 +101,7 @@
         scratchMeta: data.scratchMeta || {},
         attempts: data.attempts || {},
         reviews: data.reviews || {},
-        daily: data.daily || {},
+        daily: daily,
         exams: data.exams || [],
         scratch: data.scratch || {}
       });
@@ -114,6 +120,23 @@
       App.toast("本地存储不可用或空间不足，请及时导出备份");
       return false;
     }
+  };
+
+  // 每日数据按当前模式（408 / 政治）独立保存
+  App.dailyMap = function () {
+    if (!App.state.daily) App.state.daily = { cs408: {}, politics: {} };
+    if (!App.state.daily[App.bankMode]) App.state.daily[App.bankMode] = {};
+    return App.state.daily[App.bankMode];
+  };
+  App.dailyRow = function (key, create) {
+    const map = App.dailyMap();
+    if (create && !map[key]) map[key] = { seen: 0, correct: 0 };
+    return map[key];
+  };
+  App.examList = function () {
+    return (App.state.exams || []).filter(function (e) {
+      return (e.mode || "cs408") === App.bankMode;
+    });
   };
 
   App.ensureAttempt = function (qid) {
@@ -153,10 +176,9 @@
     if (att.history.length > 30) att.history.splice(0, att.history.length - 30);
 
     const day = App.dayKey(att.lastAt);
-    const d = App.state.daily[day] || { seen: 0, correct: 0 };
+    const d = App.dailyRow(day, true);
     d.seen += 1;
     d.correct += ok ? 1 : 0;
-    App.state.daily[day] = d;
 
     if (!ok) {
       att.mastered = false;
@@ -298,6 +320,7 @@
   App.overall = function () {
     let seen = 0, correct = 0, attempted = 0, wrong = 0, mastered = 0;
     Object.keys(App.state.attempts).forEach(function (qid) {
+      if (!App.qmap.has(qid)) return;
       const a = App.state.attempts[qid];
       if (!a || !a.seen) return;
       attempted += 1;
@@ -592,7 +615,7 @@
     const d = new Date();
     for (;;) {
       const key = App.dayKey(d.getTime());
-      const row = App.state.daily[key];
+      const row = App.dailyRow(key);
       if (row && row.seen > 0) {
         n += 1;
         d.setDate(d.getDate() - 1);
@@ -610,7 +633,7 @@
     d.setDate(d.getDate() - days + 1);
     for (let i = 0; i < days; i++) {
       const key = App.dayKey(d.getTime());
-      const row = App.state.daily[key] || { seen: 0, correct: 0 };
+      const row = App.dailyRow(key) || { seen: 0, correct: 0 };
       out.push({
         key: key,
         label: (d.getMonth() + 1) + "/" + d.getDate(),
@@ -625,6 +648,7 @@
   App.reasonStats = function () {
     const map = {};
     Object.keys(App.state.attempts).forEach(function (qid) {
+      if (!App.qmap.has(qid)) return;
       const a = App.state.attempts[qid];
       if (a && a.wrong > 0 && a.errorReason) {
         map[a.errorReason] = (map[a.errorReason] || 0) + 1;
@@ -634,7 +658,7 @@
   };
 
   App.todaySeen = function () {
-    const row = App.state.daily[App.dayKey()];
+    const row = App.dailyRow(App.dayKey());
     return row ? row.seen : 0;
   };
 
@@ -864,6 +888,7 @@
       perSubject: perSubject,
       auto: !!auto,
       year: s.year || 0,
+      mode: App.bankMode,
       at: Date.now()
     };
     App.state.exams.unshift(s.result);
@@ -971,17 +996,30 @@
       out.reviews[qid] = pickReview(remote.reviews && remote.reviews[qid], local.reviews && local.reviews[qid]);
     });
 
-    out.daily = {};
-    Object.keys(Object.assign({}, remote.daily || {}, local.daily || {})).forEach(function (day) {
-      const a = (local.daily && local.daily[day]) || { seen: 0, correct: 0 };
-      const b = (remote.daily && remote.daily[day]) || { seen: 0, correct: 0 };
-      out.daily[day] = { seen: Math.max(a.seen || 0, b.seen || 0), correct: Math.max(a.correct || 0, b.correct || 0) };
+    function normDaily(d) {
+      d = d || {};
+      if (Object.keys(d).some(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); })) {
+        return { cs408: d, politics: {} };
+      }
+      return { cs408: d.cs408 || {}, politics: d.politics || {} };
+    }
+    const dl = normDaily(local.daily);
+    const dr = normDaily(remote.daily);
+    out.daily = { cs408: {}, politics: {} };
+    ["cs408", "politics"].forEach(function (mode) {
+      const a = dl[mode] || {};
+      const b = dr[mode] || {};
+      Object.keys(Object.assign({}, b, a)).forEach(function (day) {
+        const x = a[day] || { seen: 0, correct: 0 };
+        const y = b[day] || { seen: 0, correct: 0 };
+        out.daily[mode][day] = { seen: Math.max(x.seen || 0, y.seen || 0), correct: Math.max(x.correct || 0, y.correct || 0) };
+      });
     });
 
     const examMap = {};
     (local.exams || []).concat(remote.exams || []).forEach(function (e) {
       if (!e || !e.at) return;
-      const key = String(e.at);
+      const key = (e.mode || "cs408") + "|" + String(e.at);
       if (!examMap[key] || (e.score || 0) > (examMap[key].score || 0)) examMap[key] = e;
     });
     out.exams = Object.keys(examMap).map(function (k) { return examMap[k]; })
