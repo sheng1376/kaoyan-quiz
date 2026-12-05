@@ -451,6 +451,7 @@
   App.examYears = function () {
     const map = {};
     App.questions.forEach(function (q) {
+      if (String(q.id).indexOf("pol-x8-") === 0) return;
       const y = String(q.year || "");
       if (!/^20\d{2}$/.test(y)) return;
       map[y] = (map[y] || 0) + 1;
@@ -477,6 +478,7 @@
     const mins = minutes || 45;
     return App.startSession(ids, "exam", year + " 年真题模考", {
       exam: true,
+      mode: App.bankMode,
       year: Number(year),
       duration: mins * 60,
       deadline: now + mins * 60 * 1000,
@@ -827,13 +829,34 @@
     App.saveSession();
   };
 
+  App.examPoint = function (q, mode) {
+    mode = mode || App.bankMode;
+    if (mode === "politics") return q.type === "single" ? 1 : 2;
+    return 2;
+  };
+  App.examMaxScore = function (e) {
+    if (e && e.maxScore) return e.maxScore;
+    return (e && e.mode === "politics") ? 50 : ((e && e.total) || 40) * 2;
+  };
+
   App.startExam = function (durationMin) {
     let ids = [];
     if (App.bankMode === "politics") {
-      const singles = App.shuffle(App.questions.filter(function (q) { return q.type === "single" && q.answer; }));
-      const multis = App.shuffle(App.questions.filter(function (q) { return q.type === "multi" && q.answer; }));
-      ids = ids.concat(singles.slice(0, 16).map(function (q) { return q.id; }));
-      ids = ids.concat(multis.slice(0, 17).map(function (q) { return q.id; }));
+      // 严格按真实考研政治选择题结构抽题：单选 16（马原4/毛特2/习概3/史纲4/道法1/形策2）
+      // 多选 17（马原5/毛特1/习概4/史纲3/道法2/形策2）
+      const plan = [
+        ["single", "marx", 4], ["single", "mao", 2], ["single", "xi", 3],
+        ["single", "history", 4], ["single", "moral", 1], ["single", "shizheng", 2],
+        ["multi", "marx", 5], ["multi", "mao", 1], ["multi", "xi", 4],
+        ["multi", "history", 3], ["multi", "moral", 2], ["multi", "shizheng", 2]
+      ];
+      plan.forEach(function (item) {
+        const pool = App.shuffle(App.questions.filter(function (q) {
+          return q.type === item[0] && q.subject === item[1] && q.answer;
+        }));
+        ids = ids.concat(pool.slice(0, item[2]).map(function (q) { return q.id; }));
+      });
+      if (ids.length < 33) App.toast("题库题量不足，本次模考共 " + ids.length + " 题");
     } else {
       const dist = { ds: 11, co: 11, os: 10, cn: 8 };
       Object.keys(dist).forEach(function (key) {
@@ -845,6 +868,7 @@
     const now = Date.now();
     App.startSession(ids, "exam", "模拟考试", {
       exam: true,
+      mode: App.bankMode,
       duration: durationMin * 60,
       deadline: now + durationMin * 60 * 1000,
       result: null,
@@ -860,11 +884,16 @@
   App.finishExam = function (auto) {
     if (!App.session || !App.session.exam || App.session.finished) return;
     const s = App.session;
+    const mode = s.mode || App.bankMode;
     const perSubject = {};
     let correct = 0;
+    let score = 0;
+    let maxScore = 0;
     s.ids.forEach(function (id) {
       const q = App.qmap.get(id);
       if (!q) return;
+      const pts = App.examPoint(q, mode);
+      maxScore += pts;
       if (!perSubject[q.subject]) perSubject[q.subject] = { total: 0, correct: 0 };
       perSubject[q.subject].total += 1;
       const choice = s.answers[id];
@@ -872,6 +901,7 @@
         const ok = choice === q.answer;
         if (ok) {
           correct += 1;
+          score += pts;
           perSubject[q.subject].correct += 1;
         }
         if (!s.recorded) {
@@ -883,12 +913,13 @@
     s.result = {
       correct: correct,
       total: s.ids.length,
-      score: correct * 2,
+      score: score,
+      maxScore: maxScore,
       used: Math.round((Date.now() - s.startAt) / 1000),
       perSubject: perSubject,
       auto: !!auto,
       year: s.year || 0,
-      mode: App.bankMode,
+      mode: mode,
       at: Date.now()
     };
     App.state.exams.unshift(s.result);

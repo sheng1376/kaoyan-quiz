@@ -9,6 +9,16 @@
     const last = App.examList().slice(0, 5);
     const durations = [30, 45, 60, 90];
     const years = App.examYears();
+    const isPol = App.bankMode === "politics";
+    const examTitle = isPol ? "33 题，一次交卷" : "40 题，一次交卷";
+    const examDesc = isPol
+      ? "按真实政治选择题结构抽题：单选 16 题 + 多选 17 题，计时完成，交卷后统一判分。"
+      : "按四科比例抽题，计时完成；交卷后统一判分，错题自动进入错题本。";
+    const fullMark = isPol ? "满分 50 分" : "满分 80 分";
+    const qtyText = isPol ? "33 题（单选 16 · 多选 17）" : "40 题 × 2 分";
+    const composeText = isPol
+      ? "马原 9 · 毛特 3 · 习概 7 · 史纲 7 · 道法 3 · 形策 4"
+      : "数据结构 11 · 计组 11 · 操作系统 10 · 计网 8";
     const yearCard = years.length
       ? '<div class="card card-pad"><div class="card-head"><h3>按年份真题模考</h3><small>整套计时</small></div>' +
         '<p class="muted" style="margin:0 0 12px;font-size:11.5px;line-height:1.6">抽取该年全部选择题，按真实顺序作答；交卷后计入历年趋势。</p>' +
@@ -28,7 +38,7 @@
       return '<div class="card card-pad mt-16"><div class="card-head"><h3>历年真题得分</h3><small>每年最好成绩</small></div>' +
         keys.slice(0, 8).map(function (y) {
           const e = byYear[y];
-          const max = (e.total || 40) * 2;
+          const max = App.examMaxScore(e);
           return '<div class="bar-row"><span class="bar-label">' + y + " 年</span>" +
             '<div class="progress"><i style="width:' + Math.round((e.score / max) * 100) + '%"></i></div>' +
             '<span class="bar-val">' + e.score + " / " + max + "</span></div>";
@@ -38,19 +48,19 @@
       ? '<div class="card card-pad mt-16"><div class="card-head"><h3>最近模考</h3><small>最近 5 次</small></div>' +
         last.map(function (e) {
           return '<div class="meta-row"><span>' + App.fmtDate(e.at) + " · 用时 " + App.fmtDuration(e.used) + "</span>" +
-            "<strong>" + e.score + " / " + ((e.total || 40) * 2) + " 分</strong></div>";
+            "<strong>" + e.score + " / " + App.examMaxScore(e) + " 分</strong></div>";
         }).join("") + "</div>"
       : "";
 
     return (
       '<div class="page">' +
       '<div class="page-head"><div><div class="eyebrow">' + App.icon("exam", 14) + " 模拟考试</div>" +
-      "<h1>40 题，一次交卷</h1><p>按四科比例抽题，计时完成；交卷后统一判分，错题自动进入错题本。</p></div></div>" +
+      "<h1>" + examTitle + "</h1><p>" + examDesc + "</p></div></div>" +
 
       '<div class="exam-setup">' +
-      '<div class="card card-pad"><div class="card-head"><h3>考试设置</h3><small>满分 80 分</small></div>' +
-      '<div class="meta-row"><span>题量</span><strong>40 题 × 2 分</strong></div>' +
-      '<div class="meta-row"><span>构成</span><strong>数据结构 11 · 计组 11 · 操作系统 10 · 计网 8</strong></div>' +
+      '<div class="card card-pad"><div class="card-head"><h3>考试设置</h3><small>' + fullMark + '</small></div>' +
+      '<div class="meta-row"><span>题量</span><strong>' + qtyText + '</strong></div>' +
+      '<div class="meta-row"><span>构成</span><strong>' + composeText + '</strong></div>' +
       '<div class="meta-row"><span>计时</span><strong>到时自动交卷</strong></div>' +
       '<div class="mt-16"><div class="muted mb-12" style="font-size:12px">选择时长</div>' +
       '<div class="exam-option">' + durations.map(function (m) {
@@ -69,7 +79,7 @@
       '<div class="meta-row"><span>建议</span><strong>先易后难，标记后回头</strong></div>' +
       '<div class="mt-16" style="padding:12px;border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:11.5px;line-height:1.7">' +
       (App.bankMode === "politics"
-        ? "本模考只针对选择题。从题库随机抽取约 33 题（单选 + 多选），用于节奏训练；真实政治选择题为 33 题，单选 1 分、多选 2 分。"
+        ? "本模考只针对选择题。严格按真实结构抽取 33 题：单选 16 题（每题 1 分）+ 多选 17 题（每题 2 分），满分 50 分。"
         : "本模考只针对选择题。真实 408 选择题为 40 题、每题 2 分；这里按题库四科题量比例抽题，用于节奏训练。") + "</div>" +
       "</div></div>" + recent + yearTrend + "</div>"
     );
@@ -153,7 +163,7 @@
       '<button class="btn" data-action="go-home">返回首页</button></div>' +
 
       '<div class="card card-pad" style="max-width:820px">' +
-      '<div class="exam-result-score"><strong>' + r.score + "</strong><span>/ " + (r.total * 2) + " 分</span></div>" +
+      '<div class="exam-result-score"><strong>' + r.score + "</strong><span>/ " + App.examMaxScore(r) + " 分</span></div>" +
       '<div class="muted mt-8" style="font-size:12.5px">答对 ' + r.correct + " / " + r.total +
       " 题 · 正确率 " + Math.round((r.correct / r.total) * 100) + "%" + (blank ? " · 未答 " + blank + " 题" : "") + "</div>" +
       '<div class="progress mt-16"><i style="width:' + Math.round((r.correct / r.total) * 100) + '%"></i></div>' +
