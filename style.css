@@ -489,6 +489,7 @@ input, textarea { font-size: 16px; }
 .quiz-main { min-width: 0; }
 .q-card { padding: 20px; }
 .q-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.q-meta .chip { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .q-image-wrap {
   position: relative;
   overflow: hidden;
