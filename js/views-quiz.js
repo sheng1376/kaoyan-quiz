@@ -26,17 +26,42 @@
     }).join("") + "</div>";
   };
 
-  function metaChips(q) {
-    const sub = App.subjectMap.get(q.subject);
-    return (
-      '<div class="q-meta">' +
-      '<span class="chip brand">' + App.esc(sub ? sub.name : q.subject) + "</span>" +
-      '<span class="chip">' + App.esc(q.sec) + " " + App.esc(q.secName) + "</span>" +
-      '<span class="chip">' + q.year + " 年</span>" +
-      '<span class="chip">' + App.stars(App.difficultyOf(q)) + "</span>" +
-      "</div>"
-    );
+  function typeName(q) {
+    if (q.type === "multi") return "多选题";
+    if (q.type === "single") return "单选题";
+    return "";
   }
+
+  function sourceLabel(q) {
+    const qid = String(q.id || "");
+    if (qid.indexOf("pol-x8-") === 0) return (q.source || q.secName || "肖八").replace("肖八冲刺卷", "肖八");
+    if (qid.indexOf("pol-sz-") === 0) return (q.year || "") + " 时政第 " + q.index + " 题";
+    if (qid.indexOf("pol-zhenti-") === 0) return (q.year || "") + " 真题第 " + q.index + " 题";
+    return q.sec + " " + q.secName;
+  }
+
+  function metaChips(q, extra) {
+    const sub = App.subjectMap.get(q.subject);
+    const tn = typeName(q);
+    let html = '<div class="q-meta">';
+    if (tn) {
+      html += '<span class="chip ' + (q.type === "multi" ? "warning" : "success") + '">' + tn + "</span>";
+    }
+    html += '<span class="chip brand">' + App.esc(sub ? sub.name : q.subject) + "</span>";
+    if (q.topic) {
+      html += '<span class="chip" title="' + App.esc(q.topic) + '">考点：' + App.esc(q.topic) + "</span>";
+      html += '<span class="chip">' + App.esc(sourceLabel(q)) + "</span>";
+    } else {
+      html += '<span class="chip">' + App.esc(q.sec) + " " + App.esc(q.secName) + "</span>";
+      html += '<span class="chip">' + q.year + " 年</span>";
+    }
+    html += '<span class="chip">' + App.stars(App.difficultyOf(q)) + "</span>";
+    if (extra) html += extra;
+    return html + "</div>";
+  }
+
+  App.views.metaChips = metaChips;
+  App.views.typeName = typeName;
 
   App.views.questionImage = function (q) {
     if (!q.image) return "";

@@ -19,7 +19,7 @@
     const composeText = isPol
       ? "马原 9 · 毛特 3 · 习概 7 · 史纲 7 · 道法 3 · 形策 4"
       : "数据结构 11 · 计组 11 · 操作系统 10 · 计网 8";
-    const yearCard = years.length
+    const yearCard = (!isPol && years.length)
       ? '<div class="card card-pad"><div class="card-head"><h3>按年份真题模考</h3><small>整套计时</small></div>' +
         '<p class="muted" style="margin:0 0 12px;font-size:11.5px;line-height:1.6">抽取该年全部选择题，按真实顺序作答；交卷后计入历年趋势。</p>' +
         '<div class="year-grid">' + years.map(function (y) {
@@ -27,7 +27,7 @@
             "<strong>" + y.year + "</strong><small>" + y.count + " 题</small></button>";
         }).join("") + "</div></div>"
       : "";
-    const yearTrend = (function () {
+    const yearTrend = isPol ? "" : (function () {
       const byYear = {};
       App.examList().forEach(function (e) {
         if (!e.year) return;
@@ -116,9 +116,7 @@
       "</div>" +
 
       '<div class="quiz-layout"><div class="quiz-main"><div class="card q-card">' +
-      '<div class="q-meta"><span class="chip brand">' + App.esc(App.subjectMap.get(q.subject).name) + "</span>" +
-      '<span class="chip">' + App.esc(q.sec) + " " + App.esc(q.secName) + "</span>" +
-      '<span class="chip">第 ' + (s.idx + 1) + " / " + s.ids.length + " 题</span></div>" +
+      App.views.metaChips(q, '<span class="chip">第 ' + (s.idx + 1) + " / " + s.ids.length + " 题</span>") +
       App.views.questionImage(q) +
       App.views.answerButtons(q, selected, false) +
       '<div class="answer-hint">考试中不显示对错，交卷后统一判分</div>' +

@@ -44,6 +44,7 @@
     const secStats = App.sectionStats();
     const groups = chapters(subject);
     const years = yearsOf(subject);
+    const isPol = App.bankMode === "politics";
 
     const tabs = App.subjects.map(function (s) {
       return '<button class="tab ' + (s.key === subject ? "active" : "") +
@@ -122,7 +123,7 @@
 
       '<div class="filterbar">' +
       '<label>筛选</label>' +
-      '<select class="select" data-filter="bank-year">' + yearOpts + "</select>" +
+      (isPol ? "" : '<select class="select" data-filter="bank-year">' + yearOpts + "</select>") +
       '<select class="select" data-filter="bank-diff">' + diffOpts + "</select>" +
       '<select class="select" data-filter="bank-status">' + statusOpts + "</select>" +
       '<select class="select" data-filter="bank-order">' + orderOpts + "</select>" +

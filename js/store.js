@@ -42,7 +42,13 @@
     App.loadBank(mode);
     App.session = null;
     App.saveSession();
-    if (App.ui) App.ui.revealAnswers = {};
+    if (App.ui) {
+      App.ui.revealAnswers = {};
+      App.ui.bankSubject = App.subjects[0] ? App.subjects[0].key : "";
+      App.ui.bankYear = "all";
+      App.ui.bankStatus = "all";
+      App.ui.wrongSubject = "all";
+    }
     App.toast("已切换到" + (mode === "politics" ? "考研政治" : "408 计算机"));
     if (typeof App.go === "function") App.go("home");
     else location.hash = "#/home";
