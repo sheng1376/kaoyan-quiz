@@ -117,6 +117,7 @@
 
       '<div class="quiz-layout"><div class="quiz-main"><div class="card q-card">' +
       App.views.metaChips(q, '<span class="chip">第 ' + (s.idx + 1) + " / " + s.ids.length + " 题</span>") +
+      (q.text ? '<div class="q-stem">' + App.esc(q.text) + "</div>" : "") +
       App.views.questionImage(q) +
       App.views.answerButtons(q, selected, false) +
       '<div class="answer-hint">考试中不显示对错，交卷后统一判分</div>' +
