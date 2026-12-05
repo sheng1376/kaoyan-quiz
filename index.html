@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>考研刷题台 · 本地离线版</title>
+  <link rel="stylesheet" href="style.css?v=20261205-r17">
+</head>
+<body>
+  <div id="app">
+    <aside class="rail">
+      <div class="brand">
+        <span class="brand-mark">考研</span>
+        <span class="brand-text"><strong>刷题台</strong><small>408 + 政治</small></span>
+      </div>
+      <nav id="nav" class="nav" aria-label="主导航"></nav>
+      <div class="rail-foot"><span class="dot-live"></span>数据仅存本机</div>
+    </aside>
+    <main id="main" class="main" tabindex="-1"></main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="overlay" class="overlay hidden" aria-hidden="true"></div>
+  <div id="modal" class="modal-wrap hidden"></div>
+  <button id="aiFab" class="ai-fab" aria-label="AI 答疑">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M18 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></svg>
+    <span>AI</span>
+  </button>
+  <noscript><div style="padding:24px;font-family:sans-serif">需要启用 JavaScript 才能使用本刷题台。</div></noscript>
+  <script src="data/bank.js?v=20261205-r17"></script>
+  <script src="data/bank_politics.js?v=20261205-r17"></script>
+  <script src="js/base.js?v=20261205-r17"></script>
+  <script src="js/store.js?v=20261205-r17"></script>
+  <script src="js/views-home.js?v=20261205-r17"></script>
+  <script src="js/views-bank.js?v=20261205-r17"></script>
+  <script src="js/views-quiz.js?v=20261205-r17"></script>
+  <script src="js/views-study.js?v=20261205-r17"></script>
+  <script src="js/views-exam.js?v=20261205-r17"></script>
+  <script src="js/views-stats.js?v=20261205-r17"></script>
+  <script src="app.js?v=20261205-r17"></script>
+</body>
+</html>
